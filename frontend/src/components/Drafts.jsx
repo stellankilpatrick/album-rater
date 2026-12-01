@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, Navigate } from "react-router-dom";
 import api from "../api/api";
 
 export default function Drafts({ user }) {
     const { username } = useParams();
     const effectiveUsername = username ?? user?.username;
+    const isOwner = user?.username === effectiveUsername;
     const [drafts, setDrafts] = useState([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        if (!effectiveUsername) return;
+        if (!isOwner || !effectiveUsername) return;
         const fetchDrafts = async () => {
             setLoading(true);
             try {
@@ -22,8 +23,9 @@ export default function Drafts({ user }) {
             }
         };
         fetchDrafts();
-    }, [effectiveUsername]);
+    }, [effectiveUsername, isOwner]);
 
+    if (!isOwner) return <Navigate to="/" replace />;
     if (loading) return <p>Loading drafts...</p>;
 
     return (
