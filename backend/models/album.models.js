@@ -852,16 +852,56 @@ export async function getAdjacentAlbums(albumId, userId) {
   };
 }
 
-export async function updateAlbumReview(userId, albumId, review, bumpActivity = true) {
+export async function updateAlbumReview(userId, albumId, review, bumpActivity = true, isDraft = false) {
   if (review && review.length > 1000) throw new Error("Review exceeds 1000 character limit");
-  const result = await pool.query(`
-    INSERT INTO album_ratings (user_id, album_id, rating, non_skips, rated_songs, review, updated_at)
-    VALUES ($1, $2, 0, 0, 0, $3, NOW())
-    ON CONFLICT (user_id, album_id)
-    DO UPDATE SET review = EXCLUDED.review, updated_at = CASE WHEN $4 THEN NOW() ELSE album_ratings.updated_at END
-    RETURNING *
-  `, [userId, albumId, review, bumpActivity]);
-  return result.rows[0];
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const existingRes = await client.query(
+      `SELECT is_draft FROM album_ratings WHERE user_id = $1 AND album_id = $2 FOR UPDATE`,
+      [userId, albumId]
+    );
+    const wasDraft = existingRes.rows[0]?.is_draft === true;
+
+    const result = await client.query(`
+      INSERT INTO album_ratings (user_id, album_id, rating, is_draft, non_skips, rated_songs, review, updated_at)
+      VALUES ($1, $2, 0, $4, 0, 0, $3, NOW())
+      ON CONFLICT (user_id, album_id)
+      DO UPDATE SET
+        review = EXCLUDED.review,
+        is_draft = EXCLUDED.is_draft,
+        updated_at = CASE WHEN $5 THEN NOW() ELSE album_ratings.updated_at END
+      RETURNING *
+    `, [userId, albumId, review, isDraft, bumpActivity]);
+
+    if (isDraft) {
+      await client.query(
+        `UPDATE song_ratings sr
+         SET activity_visible = FALSE
+         FROM songs s
+         WHERE sr.song_id = s.id AND s.album_id = $2 AND sr.user_id = $1`,
+        [userId, albumId]
+      );
+    } else if (wasDraft) {
+      await client.query(
+        `UPDATE song_ratings sr
+         SET created_at = NOW(),
+             updated_at = CASE WHEN $3 THEN NOW() ELSE sr.updated_at END,
+             activity_visible = CASE WHEN $3 THEN TRUE ELSE sr.activity_visible END
+         FROM songs s
+         WHERE sr.song_id = s.id AND s.album_id = $2 AND sr.user_id = $1`,
+        [userId, albumId, bumpActivity]
+      );
+    }
+
+    await client.query("COMMIT");
+    return result.rows[0];
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 
 function getOptimalPower(likePercentage) {

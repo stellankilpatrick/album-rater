@@ -878,8 +878,8 @@ router.patch("/:id/review/users/:username", requireAuth, async (req, res) => {
     if (req.user.username !== req.params.username) {
       return res.status(403).json({ error: "Forbidden" });
     }
-    const { review, bumpActivity = true } = req.body;
-    const result = await updateAlbumReview(req.user.id, req.params.id, review, bumpActivity);
+    const { review, bumpActivity = true, isDraft = false } = req.body;
+    const result = await updateAlbumReview(req.user.id, req.params.id, review, bumpActivity, isDraft);
     res.json(result);
   } catch (err) {
     console.error(err);

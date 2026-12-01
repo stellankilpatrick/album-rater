@@ -383,12 +383,9 @@ export default function AlbumDetail({ user }) {
         });
       }
 
-      // Save review
-      if ((pendingReview ?? null) !== (review ?? null)) {
-        const reviewBody = { review: (pendingReview || "").trim() || null, bumpActivity: bump, isDraft };
-        console.debug('Patching album review', reviewBody);
-        await api.patch(`/albums/${albumId}/review/users/${effectiveUsername}`, reviewBody);
-      }
+      // Persist the draft/published state even when the review text itself did not change.
+      const reviewBody = { review: (pendingReview || "").trim() || null, bumpActivity: bump, isDraft };
+      await api.patch(`/albums/${albumId}/review/users/${effectiveUsername}`, reviewBody);
 
       // Save opinion
       if ((selectedOpinion ?? null) !== (liked ?? null)) {
