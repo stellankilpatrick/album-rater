@@ -377,6 +377,7 @@ export default function AlbumDetailPublic({ user }) {
     }
     return a.num - b.num;
   });
+  const publishedFollowingReviews = followingReviews.filter(review => !review.isDraft);
 
   const nextTrackNum = songs.reduce((max, song) => Math.max(max, Number(song.num) || 0), 0) + 1;
 
@@ -904,7 +905,7 @@ export default function AlbumDetailPublic({ user }) {
 
         {!isMobile && (
           <div style={{ flex: 2 }}>
-            {myReview?.score10 != null && myReview?.userRating != null && (
+            {myReview && !myReview.isDraft && myReview.score10 != null && myReview.userRating != null && (
               <h3>
                 <Link to={`/albums/${albumId}/users/${effectiveUsername}`}>
                   Your rating: {getRatingMode() === 'stars' ? (() => { try { const v = require('../utils/rating').score10ToStarValue(myReview.score10); const Star = require('./StarRating').default; return v != null ? <Star value={v} size={12} /> : 'N/A' } catch(e){ return null } })() : (myReview.score10 != null ? Number(myReview.score10).toFixed(1) : 'N/A')}
@@ -912,11 +913,11 @@ export default function AlbumDetailPublic({ user }) {
               </h3>
             )}
 
-            {user && followingReviews.length > 0 && (
+            {user && publishedFollowingReviews.length > 0 && (
               <>
                 <h3>Reviews by others:</h3>
                 <ul style={{ listStyle: "none", padding: 0 }}>
-                  {followingReviews.sort((a, b) => (b.score10 ?? -1) - (a.score10 ?? -1)).map(r => (
+                  {publishedFollowingReviews.slice().sort((a, b) => (b.score10 ?? -1) - (a.score10 ?? -1)).map(r => (
                     <li key={r.id}>
                       <Link to={`/albums/${albumId}/users/${r.username}`} style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                         {r.pfp
@@ -936,7 +937,7 @@ export default function AlbumDetailPublic({ user }) {
 
       {isMobile && (
         <div style={{ marginTop: "1.5rem" }}>
-          {myReview?.score10 != null && myReview?.userRating != null && (
+          {myReview && !myReview.isDraft && myReview.score10 != null && myReview.userRating != null && (
             <h3>
               <Link to={`/albums/${albumId}/users/${effectiveUsername}`}>
                 Your rating: {getRatingMode() === 'stars' ? (() => { try { const v = require('../utils/rating').score10ToStarValue(myReview.score10); const Star = require('./StarRating').default; return v != null ? <Star value={v} size={12} /> : 'N/A' } catch(e){ return null } })() : (myReview.score10 != null ? Number(myReview.score10).toFixed(1) : 'N/A')}
@@ -944,11 +945,11 @@ export default function AlbumDetailPublic({ user }) {
             </h3>
           )}
 
-          {user && followingReviews.length > 0 && (
+          {user && publishedFollowingReviews.length > 0 && (
             <>
               <h3>Reviews by others:</h3>
               <ul style={{ listStyle: "none", padding: 0 }}>
-                {followingReviews.sort((a, b) => (b.score10 ?? -1) - (a.score10 ?? -1)).map(r => (
+                {publishedFollowingReviews.slice().sort((a, b) => (b.score10 ?? -1) - (a.score10 ?? -1)).map(r => (
                   <li key={r.id}>
                     <Link to={`/albums/${albumId}/users/${r.username}`} style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                       {r.pfp

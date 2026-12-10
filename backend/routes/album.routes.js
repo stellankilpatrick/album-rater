@@ -797,7 +797,7 @@ router.delete("/:id/users/:username", requireAuth, async (req, res) => {
 router.get("/:albumId/following-reviews", requireAuth, async (req, res) => {
   try {
     const reviewsRes = await pool.query(
-      `SELECT u.id, u.username, u.pfp, ar.rating, ar.score10
+      `SELECT u.id, u.username, u.pfp, ar.rating, ar.score10, ar.is_draft AS "isDraft"
         FROM follows f
         JOIN album_ratings ar ON ar.user_id = f.following_id AND ar.is_draft = FALSE
         JOIN users u ON u.id = ar.user_id

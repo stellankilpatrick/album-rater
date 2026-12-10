@@ -453,13 +453,14 @@ export async function getAlbumDetailsPrivate(albumId, userId) {
       alr.rating AS "userRating", 
       alr.adjusted_rating AS "adjustedRating",
       alr.rated_songs,
-      alr.review AS review
+      alr.review AS review,
+      alr.is_draft AS "isDraft"
     FROM albums a
     JOIN album_artists aa ON aa.album_id = a.id
     JOIN artists ar ON ar.id = aa.artist_id
     LEFT JOIN album_ratings alr ON alr.album_id = a.id AND alr.user_id = $1
     WHERE a.id = $2
-    GROUP BY a.id, alr.rating, alr.rated_songs, alr.review, alr.id, alr.untracked, alr.adjustor, alr.adjusted_rating`,
+    GROUP BY a.id, alr.rating, alr.rated_songs, alr.review, alr.id, alr.untracked, alr.adjustor, alr.adjusted_rating, alr.is_draft`,
     [userId, albumId]
   );
 
